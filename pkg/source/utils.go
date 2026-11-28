@@ -33,12 +33,12 @@ func init() {
 // IsSBOMFile simply detect SBOMs file format and spec after reading the file.
 func IsSBOMFile(content []byte) bool {
 	reader := bytes.NewReader(content)
-	spec, format, err := sbom.Detect(reader)
+	spec, fileFormat, _, err := sbom.Detect(reader)
 	if err != nil {
 		return false
 	}
 
-	if format == sbom.FileFormatUnknown {
+	if fileFormat == sbom.FileFormatUnknown {
 		return false
 	}
 
@@ -52,12 +52,12 @@ func IsSBOMFile(content []byte) bool {
 func IsSBOMJSONFormat(data []byte) bool {
 	reader := bytes.NewReader(data)
 
-	_, format, err := sbom.Detect(reader)
+	_, fileFormat, _, err := sbom.Detect(reader)
 	if err != nil {
 		return false
 	}
 
-	if format == sbom.FileFormatJSON {
+	if fileFormat == sbom.FileFormatJSON {
 		return true
 	}
 
