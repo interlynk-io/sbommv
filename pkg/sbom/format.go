@@ -51,7 +51,7 @@ func (p *SBOMProcessor) detectAndParse(doc *SBOMDocument) error {
 	sbomReader := bytes.NewReader(doc.Content)
 
 	// Use sbomasms Detect function
-	specFormat, fileFormat, err := sbom.Detect(sbomReader)
+	specFormat, fileFormat, _, err := sbom.Detect(sbomReader)
 	if err != nil {
 		return fmt.Errorf("failed to detect SBOM format: %w", err)
 	}
