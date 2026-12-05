@@ -15,6 +15,8 @@
 version: 2
 updates:
   - package-ecosystem: gomod
+    commit-message:
+      prefix: "chore(deps)"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -26,6 +28,8 @@ updates:
           - "patch"
 
   - package-ecosystem: "github-actions"
+    commit-message:
+      prefix: "chore(deps)"
     directory: "/"
     schedule:
       interval: "weekly"
