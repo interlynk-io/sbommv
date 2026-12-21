@@ -19,6 +19,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/interlynk-io/sbommv/pkg/iterator"
@@ -64,9 +65,17 @@ func (u *SequentialUploader) Upload(ctx tcontext.TransferMetadata, config *Folde
 			return err
 		}
 
-		outputFile := filepath.Join(outputDir, sbom.Path)
+		outputFile := ""
 		if sbom.Path == "" {
 			outputFile = filepath.Join(outputDir, fmt.Sprintf("%s.sbom.json", uuid.New().String()))
+		} else {
+			var joinErr error
+			outputFile, joinErr = safeJoin(outputDir, sbom.Path)
+			if joinErr != nil {
+				logger.LogError(ctx.Context, joinErr, "Invalid SBOM path", "path", sbom.Path)
+				failed++
+				continue
+			}
 		}
 
 		if !config.Overwrite {
@@ -103,4 +112,38 @@ func (u *SequentialUploader) Upload(ctx tcontext.TransferMetadata, config *Folde
 	logger.LogInfo(ctx.Context, "wrote", "total", totalSBOMs, "success", successfullyUploaded, "failed", failed)
 
 	return nil
+}
+
+// safeJoin joins base and subpath safely, ensuring the result does not
+// escape the base directory via path traversal.
+func safeJoin(base, subpath string) (string, error) {
+	cleanSubpath := filepath.Clean(subpath)
+
+	// Remove any leading separators that Clean might preserve
+	cleanSubpath = strings.TrimPrefix(cleanSubpath, string(filepath.Separator))
+	cleanSubpath = strings.TrimPrefix(cleanSubpath, "/")
+	cleanSubpath = strings.TrimPrefix(cleanSubpath, "\\")
+
+	// Reject remaining traversal attempts
+	if strings.Contains(cleanSubpath, "..") {
+		return "", fmt.Errorf("path traversal detected in %q", subpath)
+	}
+
+	finalPath := filepath.Join(base, cleanSubpath)
+
+	// Verify absolute containment
+	absBase, err := filepath.Abs(base)
+	if err != nil {
+		return "", err
+	}
+	absFinal, err := filepath.Abs(finalPath)
+	if err != nil {
+		return "", err
+	}
+
+	if !strings.HasPrefix(absFinal, absBase+string(filepath.Separator)) && absFinal != absBase {
+		return "", fmt.Errorf("path traversal detected: %q resolves outside %q", subpath, base)
+	}
+
+	return finalPath, nil
 }
