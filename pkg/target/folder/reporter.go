@@ -50,9 +50,16 @@ func (r *FolderOutputReporter) DryRun(ctx tcontext.TransferMetadata, iter iterat
 
 		outputFolder := r.folderPath
 
-		outputFile := filepath.Join(outputFolder, sbom.Path)
+		outputFile := ""
 		if sbom.Path == "" {
 			outputFile = filepath.Join(outputFolder, fmt.Sprintf("%s.sbom.json", uuid.New().String()))
+		} else {
+			var joinErr error
+			outputFile, joinErr = safeJoin(outputFolder, sbom.Path)
+			if joinErr != nil {
+				logger.LogError(ctx.Context, joinErr, "Invalid SBOM path in dry-run", "path", sbom.Path)
+				continue
+			}
 		}
 
 		fmt.Printf("- 📂 Would write: %s\n", outputFile)

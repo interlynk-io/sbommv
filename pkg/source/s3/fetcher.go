@@ -18,6 +18,7 @@ package s3
 import (
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -111,9 +112,12 @@ func (s *S3ParallelFetcher) Fetch(ctx tcontext.TransferMetadata, s3cfg *S3Config
 			}
 
 			// Store SBOM
+			path := strings.TrimPrefix(*obj.Key, *resp.Prefix)
+			path = sanitizePath(path)
+
 			mu.Lock()
 			sboms = append(sboms, &iterator.SBOM{
-				Path:      strings.TrimPrefix(*obj.Key, *resp.Prefix),
+				Path:      path,
 				Data:      content,
 				Namespace: s3cfg.BucketName + "-" + s3cfg.Prefix,
 			})
@@ -196,8 +200,11 @@ func (s *S3SequentialFetcher) Fetch(ctx tcontext.TransferMetadata, s3cfg *S3Conf
 			continue
 		}
 
+		path := strings.TrimPrefix(*obj.Key, *resp.Prefix)
+		path = sanitizePath(path)
+
 		sbomList = append(sbomList, &iterator.SBOM{
-			Path:      strings.TrimPrefix(*obj.Key, *resp.Prefix),
+			Path:      path,
 			Data:      content,
 			Namespace: s3cfg.BucketName + "-" + s3cfg.Prefix,
 		})
@@ -209,4 +216,24 @@ func (s *S3SequentialFetcher) Fetch(ctx tcontext.TransferMetadata, s3cfg *S3Conf
 		return nil, fmt.Errorf("no SBOMs found in s3://%s/%s", s3cfg.BucketName, s3cfg.Prefix)
 	}
 	return NewS3Iterator(sbomList), nil
+}
+
+// sanitizePath removes path traversal and ensures
+// the returned path is safe to use as a relative path.
+func sanitizePath(path string) string {
+	path = filepath.Clean(path)
+
+	// Remove any leading separators that Clean might preserve
+	path = strings.TrimPrefix(path, string(filepath.Separator))
+	path = strings.TrimPrefix(path, "/")
+	path = strings.TrimPrefix(path, "\\")
+
+	// If the path still contains ".." after cleaning, flatten to basename
+	if strings.Contains(path, "..") {
+		path = filepath.Base(path)
+	}
+	if path == "" || path == "." || path == ".." {
+		path = "unnamed-sbom"
+	}
+	return path
 }
