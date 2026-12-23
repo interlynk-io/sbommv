@@ -11,7 +11,7 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/google/go-github/v62 v62.0.0
 	github.com/google/uuid v1.6.0
-	github.com/interlynk-io/sbomasm/v2 v2.1.2
+	github.com/interlynk-io/sbomasm/v2 v2.1.3
 	github.com/protobom/protobom v0.7.0
 	github.com/sirupsen/logrus v1.10.2
 	github.com/spdx/tools-golang v0.5.7
